@@ -1462,7 +1462,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
      照片挂饰：上传后挂在树面上，随树旋转，点击放大
      ========================================================= */
   var photos = [];
-  var PHOTO_LIMIT = 24;
+  var PHOTO_LIMIT = 60;
   var lbEl   = document.getElementById('lb');
   var lbImg  = document.getElementById('lbImg');
   var fileEl = document.getElementById('file');
@@ -1484,7 +1484,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
   /* ---------- 位置分配：黄金分割错开，避免扎堆 ---------- */
   function placeAt(idx) {
-    var t   = 0.16 + ((idx * 0.382) % 1) * 0.58 + (rnd() - 0.5) * 0.06;
+    var t   = 0.13 + ((idx * 0.382) % 1) * 0.68 + (rnd() - 0.5) * 0.07;
     var ang = idx * 2.399963 + rnd() * 0.5;
     var rr  = TREE_R * Math.pow(1 - t, 1.02) * 1.03;
     return {
@@ -1541,10 +1541,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       w = geom.w; h = geom.h;
     } else {
       var aspect = cw / ch;
-      w = 0.32;
+      w = 0.185;
       h = w / aspect;
-      if (h > 0.42) { h = 0.42; w = h * aspect; }
-      if (w > 0.48) { w = 0.48; h = w / aspect; }
+      if (h > 0.25) { h = 0.25; w = h * aspect; }
+      if (w > 0.28) { w = 0.28; h = w / aspect; }
     }
 
     var g = geom || placeAt(photos.length);
@@ -1626,9 +1626,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     if (geom && geom.w) {
       w = geom.w; h = geom.h;
     } else {
-      w = 0.52;
+      w = 0.40;
       h = w / aspect;
-      if (h > 0.30) { h = 0.30; w = h * aspect; }
+      if (h > 0.24) { h = 0.24; w = h * aspect; }
     }
 
     var g = geom || placeAt(photos.length);
@@ -2007,10 +2007,21 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
   function addRemote(row) {
     if (!row) return;
+
+    // 兼容早期的大尺寸记录：统一缩到现在的规格
+    var gw = row.w, gh = row.h;
+    if (row.kind === 'photo' && gw > 0.30) {
+      var sc2 = 0.185 / gw;
+      gw = 0.185; gh = gh * sc2;
+    } else if (row.kind === 'msg' && gw > 0.46) {
+      var sc3 = 0.40 / gw;
+      gw = 0.40; gh = gh * sc3;
+    }
+
     var g = {
       x: row.x, y: row.y, z: row.z,
       tilt: row.tilt == null ? 0 : row.tilt,
-      w: row.w, h: row.h,
+      w: gw, h: gh,
       src: row.image_url || ''
     };
 
