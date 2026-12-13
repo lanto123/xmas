@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>🎄 电子圣诞树</title>
 <style>
   *{ box-sizing: border-box; }
@@ -17,6 +17,7 @@
 
   #c{
     position:fixed; inset:0; width:100%; height:100%;
+    height:100dvh;                       /* iOS 地址栏收放时不跳动 */
     display:block; touch-action:none; cursor:grab;
   }
   #c.drag{ cursor:grabbing; }
@@ -24,7 +25,7 @@
   .ui{
     position:fixed; inset:0; pointer-events:none;
     display:flex; flex-direction:column; justify-content:flex-end; align-items:center;
-    padding-bottom:clamp(20px, 5.5vh, 60px);
+    padding-bottom:calc(clamp(20px, 5.5vh, 60px) + env(safe-area-inset-bottom));
   }
 
   .merry{
@@ -72,7 +73,8 @@
   /* 右侧工具条 */
   .tools{
     position:fixed; z-index:10;
-    top:clamp(14px, 3vh, 26px); right:clamp(14px, 2.6vw, 30px);
+    top:calc(clamp(14px, 3vh, 26px) + env(safe-area-inset-top));
+    right:calc(clamp(14px, 2.6vw, 30px) + env(safe-area-inset-right));
     display:flex; flex-direction:column; gap:9px; align-items:flex-end;
   }
   .tool{
@@ -873,8 +875,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
   function layout() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth;
-    H = window.innerHeight;
+    // 用画布自身尺寸，兼容 iOS 地址栏收放
+    W = cv.clientWidth  || window.innerWidth;
+    H = cv.clientHeight || window.innerHeight;
 
     cv.width  = Math.round(W * DPR);
     cv.height = Math.round(H * DPR);
@@ -945,7 +948,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   cv.addEventListener('pointerup', function (e) {
     endDrag();
     // 轻点（没拖动）命中照片 → 放大
-    if (dragDist < 9 && performance.now() - downTime < 600) {
+    if (dragDist < 18 && performance.now() - downTime < 900) {
       var hit = hitPhoto(e.clientX, e.clientY);
       if (hit) openLightbox(hit.src);
     }
@@ -1833,7 +1836,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     for (var i = photos.length - 1; i >= 0; i--) {
       var p = photos[i];
       if (!p.vis) continue;
-      if (x >= p.sx && x <= p.sx + p.sw && y >= p.sy && y <= p.sy + p.sh) return p;
+      // 命中区域外扩，小照片也能点中
+      if (x >= p.sx - 14 && x <= p.sx + p.sw + 14 &&
+          y >= p.sy - 14 && y <= p.sy + p.sh + 14) return p;
     }
     return null;
   }
@@ -2139,7 +2144,16 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   } else {
     loadSaved();                       // 没配云端就读本地缓存
   }
-  window.addEventListener('resize', layout);
+  var layoutTimer = null;
+  function scheduleLayout() {
+    if (layoutTimer) clearTimeout(layoutTimer);
+    layoutTimer = setTimeout(layout, 160);
+  }
+  window.addEventListener('resize', scheduleLayout);
+  window.addEventListener('orientationchange', scheduleLayout);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', scheduleLayout);
+  }
 
   setTimeout(function () { hint.classList.add('hide'); }, 5200);
 
